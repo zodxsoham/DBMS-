@@ -1,0 +1,324 @@
+1 Create Student table 
+
+CREATE TABLE Student (
+  StudentID  NUMBER        PRIMARY KEY,
+  Name       VARCHAR2(50)  NOT NULL,
+  Age        NUMBER,
+  Course     VARCHAR2(50)
+);
+
+INSERT INTO Student VALUES (1, 'Rahul Sharma',  20, 'CSE-AI');
+INSERT INTO Student VALUES (2, 'Priya Mehta',   21, 'CSE');
+INSERT INTO Student VALUES (3, 'Aman Kulkarni', 19, 'IT');
+
+COMMIT;
+
+SELECT * FROM Student;
+
+2 Employee salary filter
+CREATE TABLE Employee (
+  EmpID      NUMBER        PRIMARY KEY,
+  Name       VARCHAR2(50),
+  Department VARCHAR2(50),
+  Salary     NUMBER(10,2)
+);
+
+INSERT INTO Employee VALUES (1, 'Amit',  'IT',  45000);
+INSERT INTO Employee VALUES (2, 'Sneha', 'HR',  25000);
+INSERT INTO Employee VALUES (3, 'Ravi',  'Dev', 60000);
+INSERT INTO Employee VALUES (4, 'Neha',  'QA',  28000);
+
+COMMIT;
+
+SELECT * FROM Employee WHERE Salary > 30000;
+
+3 Course ORDER BY DESC
+
+CREATE TABLE Course (
+  CourseID   NUMBER        PRIMARY KEY,
+  CourseName VARCHAR2(100),
+  Credits    NUMBER
+);
+
+INSERT INTO Course VALUES (1, 'Data Structures',  4);
+INSERT INTO Course VALUES (2, 'DBMS',             3);
+INSERT INTO Course VALUES (3, 'Machine Learning', 5);
+INSERT INTO Course VALUES (4, 'OS',               3);
+
+COMMIT;
+
+SELECT * FROM Course ORDER BY Credits DESC;
+
+4. Student age filter
+CREATE TABLE Student2 (
+  StudentID NUMBER       PRIMARY KEY,
+  Name      VARCHAR2(50),
+  Age       NUMBER,
+  Course    VARCHAR2(50)
+);
+
+INSERT INTO Student2 VALUES (1, 'Rahul',  20, 'CSE');
+INSERT INTO Student2 VALUES (2, 'Priya',  22, 'IT');
+INSERT INTO Student2 VALUES (3, 'Aman',   19, 'CSE');
+INSERT INTO Student2 VALUES (4, 'Kavya',  21, 'AI');
+
+COMMIT;
+
+SELECT * FROM Student2 WHERE Age > 20;
+
+5 Total sales amount
+CREATE TABLE Sales (
+  SaleID      NUMBER        PRIMARY KEY,
+  ProductName VARCHAR2(100),
+  Amount      NUMBER(10,2)
+);
+
+INSERT INTO Sales VALUES (1, 'Laptop',   55000);
+INSERT INTO Sales VALUES (2, 'Mouse',      800);
+INSERT INTO Sales VALUES (3, 'Keyboard',  1500);
+INSERT INTO Sales VALUES (4, 'Monitor', 12000);
+
+COMMIT;
+
+SELECT SUM(Amount) AS TotalSales FROM Sales;
+
+6 Count students per course
+CREATE TABLE CourseDetails (
+  CourseID   NUMBER       PRIMARY KEY,
+  CourseName VARCHAR2(50)
+);
+
+INSERT INTO CourseDetails VALUES (1, 'CSE');
+INSERT INTO CourseDetails VALUES (2, 'IT');
+INSERT INTO CourseDetails VALUES (3, 'AI');
+
+COMMIT;
+
+CREATE TABLE StudentCourse (
+  StudentID NUMBER       PRIMARY KEY,
+  Name      VARCHAR2(50),
+  CourseID  NUMBER,
+  CONSTRAINT fk_course FOREIGN KEY (CourseID)
+    REFERENCES CourseDetails(CourseID)
+);
+
+INSERT INTO StudentCourse VALUES (1, 'Rahul', 1);
+INSERT INTO StudentCourse VALUES (2, 'Priya', 1);
+INSERT INTO StudentCourse VALUES (3, 'Aman',  2);
+INSERT INTO StudentCourse VALUES (4, 'Kavya', 3);
+
+COMMIT;
+
+SELECT cd.CourseName, COUNT(s.StudentID) AS StudentCount
+FROM StudentCourse s
+JOIN CourseDetails cd ON s.CourseID = cd.CourseID
+GROUP BY cd.CourseName;
+
+7 INNER JOIN
+CREATE TABLE Customer (
+  CustomerID NUMBER       PRIMARY KEY,
+  Name       VARCHAR2(50)
+);
+
+INSERT INTO Customer VALUES (1, 'Rahul');
+INSERT INTO Customer VALUES (2, 'Priya');
+INSERT INTO Customer VALUES (3, 'Aman');
+
+COMMIT;
+
+CREATE TABLE Orders (
+  OrderID    NUMBER         PRIMARY KEY,
+  CustomerID NUMBER,
+  Amount     NUMBER(10,2),
+  CONSTRAINT fk_cust FOREIGN KEY (CustomerID)
+    REFERENCES Customer(CustomerID)
+);
+
+INSERT INTO Orders VALUES (101, 1,  500);
+INSERT INTO Orders VALUES (102, 1, 1200);
+INSERT INTO Orders VALUES (103, 2,  300);
+
+COMMIT;
+
+SELECT c.Name, o.OrderID, o.Amount
+FROM Customer c
+INNER JOIN Orders o ON c.CustomerID = o.CustomerID;
+8. LEFT JOIN
+INSERT INTO Customer VALUES (4, 'Sneha');
+
+COMMIT;
+
+SELECT c.Name, o.OrderID, o.Amount
+FROM Customer c
+LEFT JOIN Orders o ON c.CustomerID = o.CustomerID;
+9 View creation
+CREATE VIEW Student_View AS
+  SELECT StudentID, Name, Age, Course
+  FROM Student;
+
+SELECT * FROM Student_View;
+
+10 Trigger on Employee
+CREATE TABLE Employee_Audit (
+  AuditID   NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  EmpID     NUMBER,
+  OldSalary NUMBER(10,2),
+  NewSalary NUMBER(10,2),
+  ChangedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE OR REPLACE TRIGGER salary_audit
+AFTER UPDATE OF Salary ON Employee
+FOR EACH ROW
+BEGIN
+  IF :OLD.Salary != :NEW.Salary THEN
+    INSERT INTO Employee_Audit (EmpID, OldSalary, NewSalary)
+    VALUES (:NEW.EmpID, :OLD.Salary, :NEW.Salary);
+  END IF;
+END;
+/
+
+UPDATE Employee SET Salary = 70000 WHERE EmpID = 1;
+COMMIT;
+
+SELECT * FROM Employee_Audit;
+
+11 Backup CollegeDB
+-- Run in OS terminal, NOT in SQL*Plus
+
+expdp system/password@orcl   DIRECTORY=DATA_PUMP_DIR   DUMPFILE=collegeDB_backup.dmp   LOGFILE=collegeDB_backup.log   SCHEMAS=collegeDB
+
+-- Or use SQL*Plus to export one table:
+-- spool college_backup.sql
+-- SELECT DBMS_METADATA.GET_DDL('TABLE','STUDENT') FROM DUAL;
+-- spool off
+
+12 Orders Table – Count Orders
+CREATE TABLE Customer (
+  CustomerID  INT          PRIMARY KEY,
+  Name        VARCHAR(50)
+);
+
+-- Orders table with FK
+CREATE TABLE Orders (
+  OrderID     INT           PRIMARY KEY,
+  CustomerID  INT,
+  Amount      DECIMAL(10,2),
+  FOREIGN KEY (CustomerID) REFERENCES Customer(CustomerID)
+);
+
+INSERT INTO Customer VALUES
+  (1,'Rahul'),(2,'Priya');
+INSERT INTO Orders VALUES
+  (1,1,500),(2,1,800),(3,2,300);
+
+-- Total number of orders
+SELECT COUNT(*) AS TotalOrders FROM Orders;
+
+13 Pass / Fail with GROUP BY
+CREATE TABLE StudentMarks (
+  RollNumber NUMBER       PRIMARY KEY,
+  Name       VARCHAR2(50),
+  Marks      NUMBER
+);
+
+INSERT INTO StudentMarks VALUES (1, 'Rahul', 72);
+INSERT INTO StudentMarks VALUES (2, 'Priya', 30);
+INSERT INTO StudentMarks VALUES (3, 'Aman',  55);
+INSERT INTO StudentMarks VALUES (4, 'Sneha', 20);
+INSERT INTO StudentMarks VALUES (5, 'Kavya', 88);
+
+COMMIT;
+
+SELECT
+  CASE WHEN Marks >= 35 THEN 'Pass' ELSE 'Fail' END AS Result,
+  COUNT(*) AS StudentCount
+FROM StudentMarks
+GROUP BY CASE WHEN Marks >= 35 THEN 'Pass' ELSE 'Fail' END;
+
+14 Backup studentDB
+-- Run in OS terminal, NOT in SQL*Plus
+
+expdp system/password@orcl   DIRECTORY=DATA_PUMP_DIR   DUMPFILE=studentDB_backup.dmp   LOGFILE=studentDB_backup.log   SCHEMAS=studentDB
+
+15 Restore database
+-- Run in OS terminal, NOT in SQL*Plus
+
+impdp system/password@orcl   DIRECTORY=DATA_PUMP_DIR   DUMPFILE=collegeDB_backup.dmp   LOGFILE=collegeDB_restore.log   SCHEMAS=collegeDB
+
+18 Square of a number
+CREATE OR REPLACE FUNCTION SquareOf(num IN NUMBER)
+RETURN NUMBER IS
+BEGIN
+  RETURN num * num;
+END;
+/
+
+SET SERVEROUTPUT ON;
+BEGIN
+  DBMS_OUTPUT.PUT_LINE(SquareOf(5));
+  DBMS_OUTPUT.PUT_LINE(SquareOf(9));
+  DBMS_OUTPUT.PUT_LINE(SquareOf(12));
+END;
+/
+
+19 Print 1 to 10
+SET SERVEROUTPUT ON;
+
+BEGIN
+  FOR i IN 1..10 LOOP
+    DBMS_OUTPUT.PUT_LINE(i);
+  END LOOP;
+END;
+/
+
+20 Even numbers 1 to 20
+SET SERVEROUTPUT ON;
+
+CREATE OR REPLACE PROCEDURE PrintEvenNumbers IS
+BEGIN
+  FOR i IN 1..20 LOOP
+    IF MOD(i, 2) = 0 THEN
+      DBMS_OUTPUT.PUT_LINE(i);
+    END IF;
+  END LOOP;
+END;
+/
+
+EXEC PrintEvenNumbers;
+
+21 Odd numbers using CONTINUE
+SET SERVEROUTPUT ON;
+
+CREATE OR REPLACE PROCEDURE PrintOddNumbers IS
+BEGIN
+  FOR i IN 1..20 LOOP
+    CONTINUE WHEN MOD(i, 2) = 0;
+    DBMS_OUTPUT.PUT_LINE(i);
+  END LOOP;
+END;
+/
+
+EXEC PrintOddNumbers;
+ 
+
+22 MAX and MIN marks
+CREATE TABLE StudentResult (
+  StudentID NUMBER       PRIMARY KEY,
+  Name      VARCHAR2(50),
+  Marks     NUMBER
+);
+
+INSERT INTO StudentResult VALUES (1, 'Rahul', 72);
+INSERT INTO StudentResult VALUES (2, 'Priya', 88);
+INSERT INTO StudentResult VALUES (3, 'Aman',  45);
+INSERT INTO StudentResult VALUES (4, 'Sneha', 60);
+INSERT INTO StudentResult VALUES (5, 'Kavya', 95);
+
+COMMIT;
+
+SELECT MAX(Marks) AS HighestMarks, MIN(Marks) AS LowestMarks
+FROM StudentResult;
+
+SELECT Name, Marks FROM StudentResult
+WHERE Marks = (SELECT MAX(Marks) FROM StudentResult);
